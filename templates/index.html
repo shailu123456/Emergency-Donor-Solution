@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block title %}BloodLink | Futuristic 3D Emergency Blood Donor Finder{% endblock %}
+
+{% block content %}
+<!-- Top Greeting & Headline -->
+<section class="hero-greeting-bar" aria-label="Dashboard Header">
+    <div>
+        <p style="font-size:0.86rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">
+            Live Healthcare Network &middot; Real-Time SQLite Telemetry
+        </p>
+        <h1 class="hero-headline">
+            <span class="headline-pill">BloodLink</span>
+            <span>Emergency Blood Donor Finder</span>
+        </h1>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <a href="{{ url_for('find_donors') }}" class="btn btn-glow">Find Donors</a>
+        <a href="{{ url_for('emergency_request') }}" class="btn btn-emergency-pulse">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Emergency Request
+        </a>
+    </div>
+</section>
+
+<!-- 3-Column Futuristic Dashboard (Left Stats | Center 3D Heart | Right Requests & Assistant) -->
+<section class="dashboard-3col" aria-label="3D Medical Dashboard">
+    <!-- LEFT SIDE: Total Donors, Available Donors, Blood Group Distribution Chart -->
+    <div class="col-stack">
+        <article class="glass-card metric-glass-card">
+            <div class="metric-head">
+                <span>Total Registered Donors</span>
+                <span class="metric-arrow" aria-hidden="true">&nearr;</span>
+            </div>
+            <div class="metric-value-row">
+                <span class="metric-big-num" data-count-to="{{ stats['total_donors'] }}">{{ stats['total_donors'] }}</span>
+                <span class="metric-badge-sub">Active Registry</span>
+            </div>
+            <div class="tick-meter" aria-hidden="true">
+                {% for i in range(16) %}
+                    <span class="tick-bar {% if i < 12 %}filled{% endif %}"></span>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="glass-card metric-glass-card">
+            <div class="metric-head">
+                <span>Available Blood Donors</span>
+                <span class="metric-arrow" aria-hidden="true">&nearr;</span>
+            </div>
+            <div class="metric-value-row">
+                <span class="metric-big-num" data-count-to="{{ stats['available_donors'] }}">{{ stats['available_donors'] }}</span>
+                <span class="metric-badge-sub">{{ stats['successful_donations'] }} Completed</span>
+            </div>
+            <p class="form-hint">Consented donors ready to receive urgent notifications.</p>
+        </article>
+
+        <article class="glass-card metric-glass-card">
+            <div class="metric-head">
+                <span>Blood Group Distribution</span>
+                <span class="metric-badge-sub">Live DB</span>
+            </div>
+            {% set max_count = (stats['blood_group_counts'].values()|max) if stats['blood_group_counts'] else 1 %}
+            {% set safe_max = max_count if max_count > 0 else 1 %}
+            <div class="pill-chart-box" aria-label="Blood group distribution chart">
+                {% for bg in blood_groups %}
+                    {% set cnt = stats['blood_group_counts'].get(bg, 0) %}
+                    {% set pct = ((cnt / safe_max) * 100)|round|int %}
+                    <div class="pill-bar-col" title="{{ bg }}: {{ cnt }} available">
+                        <div class="pill-bar-track">
+                            <div class="pill-bar-fill" style="height: {{ pct if pct > 18 else 18 }}%;"></div>
+                        </div>
+                        <span class="pill-bar-label">{{ bg|replace('-', '−') }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+    </div>
+
+    <!-- CENTER: Single Realistic 3D GLB Anatomical Beating Heart -->
+    <article class="glass-card heart-center-stage" id="heartCenterStage" aria-label="3D Anatomical Heart Visualizer">
+        <div class="heart-beat-aura" aria-hidden="true"></div>
+        <div class="heart-holo-pedestal" aria-hidden="true"></div>
+
+        <!-- Floating Info Callouts -->
+        <div class="heart-callout heart-callout-tl">
+            <span class="callout-label">Available Donors</span>
+            <p class="callout-val" data-count-to="{{ stats['available_donors'] }}">{{ stats['available_donors'] }}</p>
+        </div>
+
+        <div class="heart-callout heart-callout-bl">
+            <span class="callout-label">Active Requests</span>
+            <p class="callout-val" style="color:var(--crimson);" data-count-to="{{ stats['active_requests'] }}">{{ stats['active_requests'] }}</p>
+        </div>
+
+        <div class="heart-callout heart-callout-br">
+            <span class="callout-label">Successful Donations</span>
+            <p class="callout-val" data-count-to="{{ stats['successful_donations'] }}">{{ stats['successful_donations'] }}</p>
+        </div>
+
+        <!-- Single 3D Anatomical Heart Canvas (Loads static/models/anatomical_heart.glb) -->
+        <div class="heart-canvas-wrap">
+            <canvas id="heart3dCanvas" data-model-url="{{ url_for('static', filename='models/anatomical_heart.glb') }}" aria-label="Interactive 3D Beating Human Heart"></canvas>
+        </div>
+
+        <div class="heart-stage-actions">
+            <a href="{{ url_for('find_donors') }}" class="btn btn-glow btn-sm">Explore Donor Radar</a>
+            <a href="{{ url_for('donor_register') }}" class="btn btn-glass btn-sm">Join as Donor</a>
+        </div>
+    </article>
+
+    <!-- RIGHT SIDE: ECG + Active Requests / Nearby Donors + BloodLink Assistant -->
+    <div class="col-stack">
+        <article class="glass-card metric-glass-card">
+            <div class="metric-head">
+                <span>Active Emergency Requests</span>
+                <span class="pulse-dot" aria-hidden="true"></span>
+            </div>
+            <div class="metric-value-row">
+                <span class="metric-big-num" style="color:var(--emergency-red);" data-count-to="{{ stats['active_requests'] }}">{{ stats['active_requests'] }}</span>
+                <span class="metric-badge-sub">ECG Live Monitor</span>
+            </div>
+            <svg class="ecg-svg" viewBox="0 0 340 46" preserveAspectRatio="none" aria-hidden="true">
+                <path class="ecg-path-bg" d="M0 24 L52 24 L66 18 L78 24 L98 24 L108 32 L120 6 L134 40 L144 24 L174 24 L188 17 L202 24 L240 24 L250 32 L262 8 L276 38 L286 24 L340 24"/>
+                <path class="ecg-path-active" d="M0 24 L52 24 L66 18 L78 24 L98 24 L108 32 L120 6 L134 40 L144 24 L174 24 L188 17 L202 24 L240 24 L250 32 L262 8 L276 38 L286 24 L340 24"/>
+            </svg>
+        </article>
+
+        <article class="glass-card metric-glass-card">
+            <div class="metric-head">
+                <span>Recent Donation Activity</span>
+                <a href="{{ url_for('emergency_request') }}" class="metric-badge-sub">+ New</a>
+            </div>
+            {% if recent_activity %}
+                <div class="activity-mini-list">
+                    {% for act in recent_activity[:3] %}
+                        <div class="activity-mini-row">
+                            <span><strong>{{ act['blood_group'] }}</strong> &middot; {{ act['city'] }}</span>
+                            <span class="req-status-badge req-status-{{ act['status']|lower|replace(' ', '-') }}">
+                                {% if act['status'] == 'Fulfilled' %}Completed{% else %}{{ act['status'] }}{% endif %}
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="form-hint">No emergency requests recorded yet. {{ stats['available_donors'] }} donors available nearby.</p>
+            {% endif %}
+        </article>
+
+        <article class="glass-card assistant-card" aria-label="BloodLink Assistant">
+            <div class="assistant-orb" aria-hidden="true"></div>
+            <div>
+                <h2 class="chart-title">BloodLink Assistant</h2>
+                <p class="form-hint">How can I help coordinate blood today?</p>
+            </div>
+            <div class="assistant-reply-box" id="assistantReply">
+                Ask about universal blood types, nearby donors, or emergency requests.
+            </div>
+            <div class="assistant-chips">
+                <button type="button" class="assistant-chip" data-assistant-prompt="Universal donor O-">O− Universal?</button>
+                <button type="button" class="assistant-chip" data-assistant-prompt="Find nearby donors">Find Donors</button>
+                <button type="button" class="assistant-chip" data-assistant-prompt="Submit emergency request">Emergency</button>
+            </div>
+            <form id="assistantForm" class="assistant-input-row">
+                <input type="text" id="assistantInput" class="form-input" placeholder="Ask BloodLink..." style="padding:8px 12px;font-size:0.82rem;">
+                <button type="submit" class="btn btn-glow btn-sm">Ask</button>
+            </form>
+        </article>
+    </div>
+</section>
+
+<!-- 8 Interactive Blood Group Cards -->
+<section class="blood-cards-section" id="blood-groups" aria-labelledby="bloodCardsHeading">
+    <div class="section-heading-row">
+        <div>
+            <h2 id="bloodCardsHeading" class="section-title-lg">Select Blood Group</h2>
+            <p class="section-sub">Click any blood group card to search matching available donors below.</p>
+        </div>
+        <a href="{{ url_for('donor_register') }}" class="btn btn-glass btn-sm">+ Register Donor</a>
+    </div>
+
+    <div class="blood-cards-grid">
+        {% for bg in blood_groups %}
+            {% set count = stats['blood_group_counts'].get(bg, 0) %}
+            <button type="button" class="blood-group-card" data-blood-group="{{ bg }}">
+                <span class="blood-drop-3d-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="#EF4444">
+                        <path d="M12 2.5C12 2.5 5 10.6 5 15.2A7 7 0 0 0 19 15.2C19 10.6 12 2.5 12 2.5Z"/>
+                    </svg>
+                </span>
+                <span class="blood-group-code">{{ bg|replace('-', '−') }}</span>
+                <span class="blood-group-count">{{ count }} Available</span>
+            </button>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Live Donor Search + Interactive Radar Map -->
+<section class="glass-card" id="donor-search" aria-labelledby="donorSearchHeading">
+    <div class="section-heading-row">
+        <div>
+            <h2 id="donorSearchHeading" class="section-title-lg">Nearby Donor Search &amp; Radar Map</h2>
+            <p class="section-sub">Filter consented donors by blood group, city/area, and radius. Contact details remain protected.</p>
+        </div>
+        <span class="results-count" id="liveResultsCount">{{ initial_donors|length }} match{{ 'es' if initial_donors|length != 1 else '' }}</span>
+    </div>
+
+    <form id="liveDonorSearchForm" class="search-toolbar">
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="liveBloodGroup" class="form-label">Blood Group</label>
+            <select id="liveBloodGroup" name="blood_group" class="form-select">
+                <option value="">All Blood Groups</option>
+                {% for bg in blood_groups %}
+                    <option value="{{ bg }}">{{ bg }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="liveLocation" class="form-label">Location (City or Area)</label>
+            <input type="text" id="liveLocation" name="location" class="form-input" placeholder="e.g., Hyderabad, Jubilee Hills">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="liveRadius" class="form-label">Search Radius</label>
+            <select id="liveRadius" name="radius" class="form-select">
+                <option value="">Any Distance</option>
+                <option value="5">Within 5 km</option>
+                <option value="10">Within 10 km</option>
+                <option value="25">Within 25 km</option>
+                <option value="50">Within 50 km</option>
+            </select>
+        </div>
+
+        <button type="submit" id="liveSearchBtn" class="btn btn-glow">
+            <span class="search-spinner" aria-hidden="true"></span>
+            Search Donors
+        </button>
+    </form>
+
+    <div class="search-map-grid">
+        <div class="donor-results-list" id="liveDonorResults">
+            {% if initial_donors %}
+                {% for donor in initial_donors %}
+                    <article class="donor-result-card">
+                        <div class="donor-result-head">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <span class="blood-chip">{{ donor['blood_group'] }}</span>
+                                <div>
+                                    <strong>{{ donor['donor_code'] }}</strong>
+                                    <p class="form-hint">{{ donor['area'] }}, {{ donor['city'] }}</p>
+                                </div>
+                            </div>
+                            <span class="status-pill {% if donor['availability'] == 'Available' %}status-available{% else %}status-unavailable{% endif %}">
+                                <span class="status-dot" aria-hidden="true"></span>
+                                {{ donor['availability'] }}
+                            </span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span class="form-hint">City &amp; Area Match</span>
+                            <span class="form-hint">Contact Protected</span>
+                        </div>
+                    </article>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state" style="grid-column: 1 / -1;">
+                    <p class="empty-state-title">No Matching Donors Found</p>
+                    <p class="empty-state-text">Register as a donor or adjust your search criteria.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="radar-map-panel" aria-label="Interactive Donor Location Map">
+            <svg class="radar-svg" viewBox="0 0 400 270" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="200" cy="135" r="35" fill="none" stroke="rgba(139,92,246,0.22)" stroke-dasharray="4 4"/>
+                <circle cx="200" cy="135" r="70" fill="none" stroke="rgba(139,92,246,0.25)" stroke-dasharray="4 4"/>
+                <circle cx="200" cy="135" r="108" fill="none" stroke="rgba(139,92,246,0.45)"/>
+                <line x1="200" y1="15" x2="200" y2="255" stroke="rgba(139,92,246,0.16)"/>
+                <line x1="40" y1="135" x2="360" y2="135" stroke="rgba(139,92,246,0.16)"/>
+                <g class="radar-sweep">
+                    <path d="M200 135 L200 27 A108 108 0 0 1 295 82 Z" fill="rgba(139,92,246,0.16)"/>
+                </g>
+                <circle cx="200" cy="135" r="7" fill="#8B5CF6" stroke="#ffffff" stroke-width="3"/>
+                <g id="mapDonorPins"></g>
+            </svg>
+            <div class="map-tooltip" id="mapTooltip">
+                Hover or click any donor marker on the radar map to inspect area &amp; availability.
+            </div>
+        </div>
+    </div>
+</section>
+
+<script id="initialDonorsData" type="application/json">{{ initial_donors|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+{% endblock %}

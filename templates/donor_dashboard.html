@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Donor Dashboard | BloodLink{% endblock %}
+
+{% block content %}
+<section class="glass-card dashboard-hero">
+    <div class="dashboard-identity">
+        <div class="blood-badge-lg" aria-label="Blood group {{ donor['blood_group'] }}">
+            {{ donor['blood_group'] }}
+        </div>
+        <div>
+            <span class="eyebrow-pill">Private Donor Dashboard</span>
+            <h1 class="dashboard-title">Hello, {{ donor['full_name'] }}</h1>
+            <p class="dashboard-subtitle">{{ donor['area'] }}, {{ donor['city'] }}</p>
+        </div>
+    </div>
+
+    <div class="dashboard-status-group" style="align-items:center;">
+        {% if donor['availability'] == 'Available' %}
+        <span class="status-pill status-available">
+            <span class="status-dot" aria-hidden="true"></span>
+            Available to Donate
+        </span>
+        {% else %}
+        <span class="status-pill status-unavailable">
+            <span class="status-dot" aria-hidden="true"></span>
+            Not Available
+        </span>
+        {% endif %}
+
+        {% if donor['contact_consent'] %}
+        <span class="status-pill status-consent-on">Contact Consent: Active</span>
+        {% else %}
+        <span class="status-pill status-consent-off">Contact Consent: Paused</span>
+        {% endif %}
+
+        <form action="{{ url_for('donor_logout') }}" method="POST" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-glass btn-sm">Logout</button>
+        </form>
+    </div>
+</section>
+
+<div class="dashboard-grid">
+    <section class="glass-card" aria-labelledby="profileHeading">
+        <h2 id="profileHeading" class="chart-title" style="margin-bottom:6px;">Your Donor Profile</h2>
+        <p class="section-sub" style="margin-bottom:18px;">Protected and visible only inside your authenticated session.
+        </p>
+
+        <dl class="profile-list">
+            <div class="profile-row">
+                <dt>Full Name</dt>
+                <dd>{{ donor['full_name'] }}</dd>
+            </div>
+            <div class="profile-row">
+                <dt>Blood Group</dt>
+                <dd>{{ donor['blood_group'] }}</dd>
+            </div>
+            <div class="profile-row">
+                <dt>Email Address</dt>
+                <dd>{{ donor['email'] }}</dd>
+            </div>
+            <div class="profile-row">
+                <dt>Phone Number</dt>
+                <dd>{{ donor['phone'] }}</dd>
+            </div>
+            <div class="profile-row">
+                <dt>Location</dt>
+                <dd>{{ donor['area'] }}, {{ donor['city'] }}</dd>
+            </div>
+            <div class="profile-row">
+                <dt>Registered On</dt>
+                <dd>{{ donor['created_at'] }}</dd>
+            </div>
+            <div class="profile-row">
+                <dt>Last Updated</dt>
+                <dd>{{ donor['updated_at'] }}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="glass-card" aria-labelledby="preferencesHeading">
+        <h2 id="preferencesHeading" class="chart-title" style="margin-bottom:6px;">Availability &amp; Consent Settings
+        </h2>
+        <p class="section-sub" style="margin-bottom:18px;">Keep your readiness accurate so coordinators reach out only
+            when you can donate.</p>
+
+        <form action="{{ url_for('donor_update_preferences') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="availability" class="form-label">Donation Availability</label>
+                <select id="availability" name="availability" class="form-select" required>
+                    {% for option in availability_options %}
+                    <option value="{{ option }}" {% if donor['availability']==option %}selected{% endif %}>{{ option }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="consent-box">
+                <label class="checkbox-label" for="contact_consent">
+                    <input type="checkbox" id="contact_consent" name="contact_consent" value="yes" {% if
+                        donor['contact_consent'] %}checked{% endif %}>
+                    <span>I consent to receive emergency blood donation requests via my registered phone or
+                        email.</span>
+                </label>
+            </div>
+
+            <div class="auth-actions">
+                <button type="submit" class="btn btn-glow">Save Preferences</button>
+            </div>
+        </form>
+
+        <div class="privacy-note" style="margin-top:18px;margin-bottom:0;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span>Your personal contact details are never displayed publicly.</span>
+        </div>
+    </section>
+</div>
+
+<!-- Emergency Request Notifications -->
+<section class="glass-card" id="notifications" aria-labelledby="notificationsHeading">
+    <div class="section-heading-row">
+        <div>
+            <span class="eyebrow-pill">Emergency Alerts</span>
+            <h2 id="notificationsHeading" class="section-title-lg">
+                Emergency Request Notifications
+                {% if pending_notif_count %}
+                <span class="notif-count-pill">{{ pending_notif_count }} Pending</span>
+                {% endif %}
+            </h2>
+            <p class="section-sub">Verified hospitals notify you when your blood group and location match an urgent
+                need.</p>
+        </div>
+    </div>
+
+    {% if notifications %}
+    <div class="request-list">
+        {% for notif in notifications %}
+        <article class="request-item">
+            <div class="request-item-top">
+                <div class="request-blood-meta">
+                    <span class="blood-chip">{{ notif['blood_group'] }}</span>
+                    <div>
+                        <h3 class="request-item-title">{{ notif['hospital_name'] }}</h3>
+                        <p class="request-item-location">
+                            {{ notif['hospital_location'] or (notif['hospital_area'] ~ ', ' ~ notif['hospital_city']) }}
+                            &middot; {{ notif['units_needed'] }} Unit{{ 's' if notif['units_needed'] != 1 else '' }}
+                            Needed
+                        </p>
+                    </div>
+                </div>
+
+                <div class="request-badges">
+                    <span class="urgency-badge urgency-{{ notif['urgency_level']|lower }}">{{ notif['urgency_level']
+                        }}</span>
+                    <span class="req-status-badge notif-status-{{ notif['notification_status']|lower }}">
+                        {{ notif['notification_status'] }}
+                    </span>
+                </div>
+            </div>
+
+            {% if notif['notes'] %}
+            <p class="request-notes">{{ notif['notes'] }}</p>
+            {% endif %}
+
+            <div class="request-item-footer">
+                <span class="request-time">
+                    Hospital Phone: <strong>{{ notif['hospital_phone'] }}</strong> &middot; Sent: {{ notif['created_at']
+                    }}
+                </span>
+
+                {% if notif['notification_status'] == 'Pending' and notif['request_status'] in ('Open', 'Partially
+                Fulfilled') %}
+                <div class="request-actions">
+                    <form action="{{ url_for('donor_respond_notification', notification_id=notif['id']) }}"
+                        method="POST" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="decision" value="Accepted">
+                        <button type="submit" class="btn-mini btn-mini-success">Accept Request</button>
+                    </form>
+                    <form action="{{ url_for('donor_respond_notification', notification_id=notif['id']) }}"
+                        method="POST" class="inline-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="decision" value="Rejected">
+                        <button type="submit" class="btn-mini btn-mini-muted">Reject Request</button>
+                    </form>
+                </div>
+                {% elif notif['request_status'] not in ('Open', 'Partially Fulfilled') %}
+                <span class="form-hint">Request status: {{ notif['request_status'] }}</span>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p class="empty-state-title">No Emergency Notifications</p>
+        <p class="empty-state-text">You have no emergency blood request notifications right now.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Hospital Registration | BloodLink{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <article class="glass-card">
+        <div style="text-align:center;margin-bottom:24px;">
+            <span class="eyebrow-pill">Hospital Portal</span>
+            <h1 class="section-title-lg">Register Your Hospital</h1>
+            <p class="section-sub">
+                Submit your hospital account for verification. Once approved, your team can search donors and submit emergency requests.
+            </p>
+        </div>
+
+        <form id="hospitalRegisterForm" action="{{ url_for('hospital_register') }}" method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <div class="form-group form-group-full">
+                    <label for="hospital_name" class="form-label">Hospital Name <span class="required-mark">*</span></label>
+                    <input type="text" id="hospital_name" name="hospital_name" class="form-input {% if errors.get('hospital_name') %}is-invalid{% endif %}" value="{{ form_data.get('hospital_name', '') }}" placeholder="e.g., City Care General Hospital" minlength="3" maxlength="150" required>
+                    <p class="form-error" id="error-hospital_name">{{ errors.get('hospital_name', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="form-label">Official Email Address <span class="required-mark">*</span></label>
+                    <input type="email" id="email" name="email" class="form-input {% if errors.get('email') %}is-invalid{% endif %}" value="{{ form_data.get('email', '') }}" placeholder="bloodbank@hospital.example" autocomplete="email" maxlength="150" required>
+                    <p class="form-error" id="error-email">{{ errors.get('email', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone" class="form-label">Phone Number <span class="required-mark">*</span></label>
+                    <input type="tel" id="phone" name="phone" class="form-input {% if errors.get('phone') %}is-invalid{% endif %}" value="{{ form_data.get('phone', '') }}" placeholder="e.g., +91 40 2345 6789" autocomplete="tel" required>
+                    <p class="form-error" id="error-phone">{{ errors.get('phone', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="city" class="form-label">City <span class="required-mark">*</span></label>
+                    <input type="text" id="city" name="city" class="form-input {% if errors.get('city') %}is-invalid{% endif %}" value="{{ form_data.get('city', '') }}" placeholder="e.g., Hyderabad" minlength="2" maxlength="80" required>
+                    <p class="form-error" id="error-city">{{ errors.get('city', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="area" class="form-label">Area / Locality <span class="required-mark">*</span></label>
+                    <input type="text" id="area" name="area" class="form-input {% if errors.get('area') %}is-invalid{% endif %}" value="{{ form_data.get('area', '') }}" placeholder="e.g., Jubilee Hills" minlength="2" maxlength="100" required>
+                    <p class="form-error" id="error-area">{{ errors.get('area', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password <span class="required-mark">*</span></label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" class="form-input {% if errors.get('password') %}is-invalid{% endif %}" placeholder="Min. 8 chars, letter &amp; number" autocomplete="new-password" minlength="8" required>
+                        <button type="button" class="password-toggle" data-toggle-password="password" aria-label="Show password">Show</button>
+                    </div>
+                    <p class="form-error" id="error-password">{{ errors.get('password', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password" class="form-label">Confirm Password <span class="required-mark">*</span></label>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirm_password" name="confirm_password" class="form-input {% if errors.get('confirm_password') %}is-invalid{% endif %}" placeholder="Re-enter your password" autocomplete="new-password" minlength="8" required>
+                        <button type="button" class="password-toggle" data-toggle-password="confirm_password" aria-label="Show password">Show</button>
+                    </div>
+                    <p class="form-error" id="error-confirm_password">{{ errors.get('confirm_password', '') }}</p>
+                </div>
+            </div>
+
+            <div class="privacy-note" style="margin-top:18px;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span>New hospital accounts start with <strong>Pending</strong> status and require admin verification before submitting emergency requests.</span>
+            </div>
+
+            <div class="auth-actions">
+                <button type="submit" class="btn btn-glow btn-block">Submit Hospital Registration</button>
+            </div>
+        </form>
+
+        <p class="auth-footer-text">
+            Already registered your hospital? <a href="{{ url_for('hospital_login') }}" class="text-link">Log in here</a>
+        </p>
+    </article>
+</div>
+{% endblock %}

@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+
+{% block title %}Hospital Dashboard | BloodLink{% endblock %}
+
+{% block content %}
+<section class="glass-card dashboard-hero">
+    <div class="dashboard-identity">
+        <div class="blood-badge-lg" aria-hidden="true">+</div>
+        <div>
+            <span class="eyebrow-pill">Hospital Dashboard</span>
+            <h1 class="dashboard-title">{{ hospital['hospital_name'] }}</h1>
+            <p class="dashboard-subtitle">{{ hospital['area'] }}, {{ hospital['city'] }} &middot; {{ hospital['phone'] }}</p>
+        </div>
+    </div>
+
+    <div class="dashboard-status-group" style="align-items:center;">
+        {% if hospital['verification_status'] == 'Verified' %}
+            <span class="status-pill status-available">
+                <span class="status-dot" aria-hidden="true"></span>
+                Verified Hospital
+            </span>
+        {% elif hospital['verification_status'] == 'Rejected' %}
+            <span class="status-pill status-unavailable">
+                <span class="status-dot" aria-hidden="true"></span>
+                Verification Rejected
+            </span>
+        {% else %}
+            <span class="status-pill status-pending">
+                <span class="status-dot" aria-hidden="true"></span>
+                Pending Verification
+            </span>
+        {% endif %}
+
+        <form action="{{ url_for('hospital_logout') }}" method="POST" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-glass btn-sm">Logout</button>
+        </form>
+    </div>
+</section>
+
+<section class="stats-3-grid" aria-label="Request Summary Statistics">
+    <article class="glass-card stat-glass-card">
+        <div class="stat-card-top"><span class="stat-card-label">Total Requests</span></div>
+        <p class="stat-card-number" id="statTotal">{{ stats['total'] }}</p>
+    </article>
+    <article class="glass-card stat-glass-card">
+        <div class="stat-card-top"><span class="stat-card-label">Pending Requests</span></div>
+        <p class="stat-card-number" id="statPending">{{ stats['pending'] }}</p>
+    </article>
+    <article class="glass-card stat-glass-card">
+        <div class="stat-card-top"><span class="stat-card-label">Completed Requests</span></div>
+        <p class="stat-card-number" id="statCompleted">{{ stats['completed'] }}</p>
+    </article>
+</section>
+
+{% if hospital['verification_status'] != 'Verified' %}
+    <div class="verification-banner" role="alert">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <div>
+            <strong>{% if hospital['verification_status'] == 'Rejected' %}Account Verification Not Approved{% else %}Awaiting Admin Verification{% endif %}:</strong>
+            Only verified hospitals can submit emergency blood requests and notify matching donors.
+        </div>
+    </div>
+{% endif %}
+
+<div class="hospital-grid">
+    <!-- New Emergency Blood Request -->
+    <section class="glass-card" aria-labelledby="requestFormHeading">
+        <h2 id="requestFormHeading" class="chart-title" style="margin-bottom:6px;">New Emergency Blood Request</h2>
+        <p class="section-sub" style="margin-bottom:18px;">Submit structured blood requirements without patient personal details.</p>
+
+        {% if hospital['verification_status'] == 'Verified' %}
+            <form id="bloodRequestForm" action="{{ url_for('hospital_create_request') }}" method="POST" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="blood_group" class="form-label">Required Blood Group <span class="required-mark">*</span></label>
+                        <select id="blood_group" name="blood_group" class="form-select {% if errors.get('blood_group') %}is-invalid{% endif %}" required>
+                            <option value="">Select blood group</option>
+                            {% for group in blood_groups %}
+                                <option value="{{ group }}" {% if form_data.get('blood_group') == group %}selected{% endif %}>{{ group }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="form-error" id="error-blood_group">{{ errors.get('blood_group', '') }}</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="units_needed" class="form-label">Number of Units <span class="required-mark">*</span></label>
+                        <input type="number" id="units_needed" name="units_needed" class="form-input {% if errors.get('units_needed') %}is-invalid{% endif %}" value="{{ form_data.get('units_needed', '') }}" min="1" max="20" placeholder="e.g., 2" required>
+                        <p class="form-error" id="error-units_needed">{{ errors.get('units_needed', '') }}</p>
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label for="hospital_location" class="form-label">Hospital Location <span class="required-mark">*</span></label>
+                        <input type="text" id="hospital_location" name="hospital_location" class="form-input {% if errors.get('hospital_location') %}is-invalid{% endif %}" value="{{ form_data.get('hospital_location', '') }}" minlength="3" maxlength="200" required>
+                        <p class="form-error" id="error-hospital_location">{{ errors.get('hospital_location', '') }}</p>
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label for="urgency_level" class="form-label">Urgency Level <span class="required-mark">*</span></label>
+                        <select id="urgency_level" name="urgency_level" class="form-select {% if errors.get('urgency_level') %}is-invalid{% endif %}" required>
+                            {% for level in urgency_levels %}
+                                <option value="{{ level }}" {% if form_data.get('urgency_level', 'Urgent') == level %}selected{% endif %}>{{ level }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="form-error" id="error-urgency_level">{{ errors.get('urgency_level', '') }}</p>
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label for="notes" class="form-label">Additional Notes <span class="optional-label">(Optional)</span></label>
+                        <textarea id="notes" name="notes" class="form-textarea {% if errors.get('notes') %}is-invalid{% endif %}" rows="3" maxlength="500">{{ form_data.get('notes', '') }}</textarea>
+                        <p class="form-error" id="error-notes">{{ errors.get('notes', '') }}</p>
+                    </div>
+                </div>
+
+                <div class="auth-actions">
+                    <button type="submit" class="btn btn-glow btn-block">Submit Emergency Request</button>
+                </div>
+            </form>
+        {% else %}
+            <div class="empty-state">
+                <p class="empty-state-title">Verification Required to Submit</p>
+                <p class="empty-state-text">Emergency request submission unlocks once an administrator approves your hospital account.</p>
+                <button type="button" class="btn btn-glass btn-sm" style="margin-top:12px;" disabled>Verification Required to Submit</button>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- Your Blood Requests -->
+    <section class="glass-card" aria-labelledby="requestsListHeading">
+        <h2 id="requestsListHeading" class="chart-title" style="margin-bottom:6px;">Your Blood Requests</h2>
+        <p class="section-sub" style="margin-bottom:18px;">Track requests submitted by {{ hospital['hospital_name'] }}.</p>
+
+        {% if requests_list %}
+            <div class="request-list">
+                {% for req in requests_list %}
+                    <article class="request-item">
+                        <div class="request-item-top">
+                            <div class="request-blood-meta">
+                                <span class="blood-chip">{{ req['blood_group'] }}</span>
+                                <div>
+                                    <h3 class="request-item-title">Request #{{ req['id'] }} &middot; {{ req['units_needed'] }} Unit{{ 's' if req['units_needed'] != 1 else '' }}</h3>
+                                    <p class="request-item-location">{{ req['hospital_location'] or (req['area'] ~ ', ' ~ req['city']) }}</p>
+                                </div>
+                            </div>
+
+                            <div class="request-badges">
+                                <span class="urgency-badge urgency-{{ req['urgency_level']|lower }}">{{ req['urgency_level'] }}</span>
+                                <span class="req-status-badge req-status-{{ req['status']|lower|replace(' ', '-') }}">
+                                    {% if req['status'] == 'Fulfilled' %}Completed{% else %}{{ req['status'] }}{% endif %}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="request-notif-summary">
+                            <span>Notified: <strong>{{ req['notified_count'] or 0 }}</strong></span>
+                            <span>Accepted: <strong class="text-green">{{ req['accepted_count'] or 0 }}</strong></span>
+                            <span>Pending: <strong>{{ req['pending_response_count'] or 0 }}</strong></span>
+                        </div>
+
+                        {% if req['notes'] %}
+                            <p class="request-notes">{{ req['notes'] }}</p>
+                        {% endif %}
+
+                        <div class="request-item-footer">
+                            <span class="request-time">Submitted: {{ req['created_at'] }}</span>
+
+                            {% if req['status'] in ('Open', 'Partially Fulfilled') %}
+                                <div class="request-actions">
+                                    {% if hospital['verification_status'] == 'Verified' %}
+                                        <a href="{{ url_for('hospital_dashboard', request_id=req['id'], search_blood_group=req['blood_group'], search_city=req['city'], search_area=req['area']) }}#donor-matching" class="btn-mini btn-mini-primary">Find Matching Donors</a>
+                                    {% endif %}
+                                    <form action="{{ url_for('hospital_update_request_status', request_id=req['id']) }}" method="POST" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="status" value="Fulfilled">
+                                        <button type="submit" class="btn-mini btn-mini-success">Mark Completed</button>
+                                    </form>
+                                    <form action="{{ url_for('hospital_update_request_status', request_id=req['id']) }}" method="POST" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="status" value="Cancelled">
+                                        <button type="submit" class="btn-mini btn-mini-muted">Cancel</button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p class="empty-state-title">No Blood Requests Yet</p>
+                <p class="empty-state-text">Submitted emergency blood requests will appear here.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<!-- Donor Matching & Emergency Notifications -->
+<section class="glass-card" id="donor-matching" aria-labelledby="donorMatchingHeading">
+    <span class="eyebrow-pill">Donor Matching</span>
+    <h2 id="donorMatchingHeading" class="section-title-lg" style="margin-bottom:6px;">Search Matching Donors</h2>
+    <p class="section-sub" style="margin-bottom:16px;">Match active, consented donors by exact blood group and location. Private donor contact details remain protected.</p>
+
+    <div class="medical-disclaimer" role="note">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>
+            <strong>Clinical Verification Required:</strong> Hospitals must independently verify donor eligibility, medical screening, and blood compatibility before transfusion. This platform does not make automatic medical eligibility decisions.
+        </span>
+    </div>
+
+    {% if hospital['verification_status'] == 'Verified' %}
+        <form action="{{ url_for('hospital_dashboard') }}#donor-matching" method="GET" class="search-toolbar">
+            <div class="form-group" style="margin-bottom:0;">
+                <label for="search_blood_group" class="form-label">Blood Group <span class="required-mark">*</span></label>
+                <select id="search_blood_group" name="search_blood_group" class="form-select" required>
+                    <option value="">Select blood group</option>
+                    {% for group in blood_groups %}
+                        <option value="{{ group }}" {% if search_params.get('blood_group') == group %}selected{% endif %}>{{ group }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+                <label for="search_city" class="form-label">City <span class="required-mark">*</span></label>
+                <input type="text" id="search_city" name="search_city" class="form-input" value="{{ search_params.get('city', '') }}" placeholder="e.g., Hyderabad" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+                <label for="search_area" class="form-label">Area <span class="optional-label">(Optional)</span></label>
+                <input type="text" id="search_area" name="search_area" class="form-input" value="{{ search_params.get('area', '') }}" placeholder="e.g., Jubilee Hills">
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+                <label for="request_id" class="form-label">Open Request</label>
+                <select id="request_id" name="request_id" class="form-select">
+                    {% if open_requests %}
+                        {% for open_req in open_requests %}
+                            <option value="{{ open_req['id'] }}" {% if selected_request_id == open_req['id'] %}selected{% endif %}>
+                                #{{ open_req['id'] }} ({{ open_req['blood_group'] }} &middot; {{ open_req['units_needed'] }}u)
+                            </option>
+                        {% endfor %}
+                    {% else %}
+                        <option value="">No open requests</option>
+                    {% endif %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-glow" style="grid-column: 1 / -1; justify-self: end;">Search Matching Donors</button>
+        </form>
+
+        {% if search_executed %}
+            <div class="section-heading-row" style="margin-top:16px;">
+                <h3 class="chart-title">Matching Donors for {{ search_params['blood_group'] }} in {{ search_params['city'] }}</h3>
+                <span class="results-count">{{ matching_donors|length }} match{{ 'es' if matching_donors|length != 1 else '' }} found</span>
+            </div>
+
+            {% if matching_donors %}
+                <div class="donor-matches-grid">
+                    {% for donor_match in matching_donors %}
+                        <article class="donor-result-card">
+                            <div class="donor-result-head">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <span class="blood-chip">{{ donor_match['blood_group'] }}</span>
+                                    <div>
+                                        <strong>{{ donor_match['donor_code'] }}</strong>
+                                        <p class="form-hint">{{ donor_match['area'] }}, {{ donor_match['city'] }}</p>
+                                    </div>
+                                </div>
+                                <span class="status-pill status-available">
+                                    <span class="status-dot" aria-hidden="true"></span>
+                                    {{ donor_match['availability'] }}
+                                </span>
+                            </div>
+
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                {% if donor_match['distance_km'] is not none %}
+                                    <span class="form-hint">{{ donor_match['distance_km'] }} km away</span>
+                                {% else %}
+                                    <span class="form-hint">{{ donor_match['location_match_label'] }}</span>
+                                {% endif %}
+
+                                {% if donor_match['notification_status'] %}
+                                    <span class="req-status-badge notif-status-{{ donor_match['notification_status']|lower }}">
+                                        Notified ({{ donor_match['notification_status'] }})
+                                    </span>
+                                {% elif selected_request_id %}
+                                    <form action="{{ url_for('hospital_notify_donor') }}" method="POST" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="request_id" value="{{ selected_request_id }}">
+                                        <input type="hidden" name="donor_id" value="{{ donor_match['id'] }}">
+                                        <input type="hidden" name="search_blood_group" value="{{ search_params['blood_group'] }}">
+                                        <input type="hidden" name="search_city" value="{{ search_params['city'] }}">
+                                        <input type="hidden" name="search_area" value="{{ search_params['area'] }}">
+                                        <button type="submit" class="btn btn-glow btn-sm">Send Request Notification</button>
+                                    </form>
+                                {% else %}
+                                    <span class="form-hint">Create an open request to notify</span>
+                                {% endif %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p class="empty-state-title">No Matching Donors Available Right Now</p>
+                    <p class="empty-state-text">
+                        No available, consented donors matched <strong>{{ search_params['blood_group'] }}</strong> in <strong>{{ search_params['city'] }}</strong>.
+                    </p>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <div style="margin-top:24px;padding-top:18px;border-top:1px solid rgba(255,255,255,0.1);">
+            <h3 class="chart-title" style="margin-bottom:12px;">Sent Emergency Notifications</h3>
+            {% if notifications_list %}
+                <div class="notif-tracker-list">
+                    {% for notif in notifications_list %}
+                        <div class="notif-tracker-row">
+                            <div>
+                                <strong>Request #{{ notif['request_id'] }} ({{ notif['blood_group'] }})</strong>
+                                &rarr; Donor #{{ notif['donor_id'] }} ({{ notif['donor_area'] }}, {{ notif['donor_city'] }})
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <span class="req-status-badge notif-status-{{ notif['status']|lower }}">{{ notif['status'] }}</span>
+                                <span class="request-time">{{ notif['responded_at'] or notif['created_at'] }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="form-hint">No donor notifications have been sent yet.</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p class="empty-state-title">Donor Search Locked</p>
+            <p class="empty-state-text">Donor search and emergency notifications unlock once an administrator verifies your hospital account.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

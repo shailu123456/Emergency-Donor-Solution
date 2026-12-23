@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Emergency Request | BloodLink{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <article class="glass-card">
+        <div style="text-align:center;margin-bottom:24px;">
+            <span class="eyebrow-pill">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                Urgent Blood Dispatch
+            </span>
+            <h1 class="section-title-lg">Submit Emergency Blood Request</h1>
+            <p class="section-sub">
+                Provide hospital and blood requirements below. Avoid entering patient names or confidential medical records.
+            </p>
+        </div>
+
+        <form id="bloodRequestForm" action="{{ url_for('emergency_request') }}" method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <div class="form-group form-group-full">
+                    <label for="hospital_name" class="form-label">Hospital Name <span class="required-mark">*</span></label>
+                    <input
+                        type="text"
+                        id="hospital_name"
+                        name="hospital_name"
+                        class="form-input {% if errors.get('hospital_name') %}is-invalid{% endif %}"
+                        value="{{ form_data.get('hospital_name', '') }}"
+                        placeholder="e.g., Apollo Care Hospital"
+                        required
+                    >
+                    <p class="form-error" id="error-hospital_name">{{ errors.get('hospital_name', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="blood_group" class="form-label">Blood Group <span class="required-mark">*</span></label>
+                    <select id="blood_group" name="blood_group" class="form-select {% if errors.get('blood_group') %}is-invalid{% endif %}" required>
+                        <option value="">Select blood group</option>
+                        {% for group in blood_groups %}
+                            <option value="{{ group }}" {% if form_data.get('blood_group') == group %}selected{% endif %}>{{ group }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="form-error" id="error-blood_group">{{ errors.get('blood_group', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="units_needed" class="form-label">Units Required <span class="required-mark">*</span></label>
+                    <input
+                        type="number"
+                        id="units_needed"
+                        name="units_needed"
+                        class="form-input {% if errors.get('units_needed') %}is-invalid{% endif %}"
+                        value="{{ form_data.get('units_needed', '1') }}"
+                        min="1"
+                        max="20"
+                        required
+                    >
+                    <p class="form-error" id="error-units_needed">{{ errors.get('units_needed', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="location" class="form-label">Location (Area, City) <span class="required-mark">*</span></label>
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        class="form-input {% if errors.get('location') %}is-invalid{% endif %}"
+                        value="{{ form_data.get('location', '') }}"
+                        placeholder="e.g., Jubilee Hills, Hyderabad"
+                        required
+                    >
+                    <p class="form-error" id="error-location">{{ errors.get('location', '') }}</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="contact_phone" class="form-label">Contact Number <span class="required-mark">*</span></label>
+                    <input
+                        type="tel"
+                        id="contact_phone"
+                        name="contact_phone"
+                        class="form-input {% if errors.get('contact_phone') %}is-invalid{% endif %}"
+                        value="{{ form_data.get('contact_phone', '') }}"
+                        placeholder="e.g., +91 40 2300 1000"
+                        required
+                    >
+                    <p class="form-error" id="error-contact_phone">{{ errors.get('contact_phone', '') }}</p>
+                </div>
+
+                <div class="form-group form-group-full">
+                    <label for="urgency_level" class="form-label">Urgency Level <span class="required-mark">*</span></label>
+                    <select id="urgency_level" name="urgency_level" class="form-select {% if errors.get('urgency_level') %}is-invalid{% endif %}" required>
+                        {% for level in urgency_levels %}
+                            <option value="{{ level }}" {% if form_data.get('urgency_level', 'Urgent') == level %}selected{% endif %}>{{ level }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="form-error" id="error-urgency_level">{{ errors.get('urgency_level', '') }}</p>
+                </div>
+
+                <div class="form-group form-group-full">
+                    <label for="notes" class="form-label">Additional Notes <span class="optional-label">(Optional)</span></label>
+                    <textarea id="notes" name="notes" class="form-textarea" rows="3" maxlength="500" placeholder="Blood bank counter or coordination notes">{{ form_data.get('notes', '') }}</textarea>
+                </div>
+            </div>
+
+            <div class="medical-disclaimer" style="margin-top:18px;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span>Hospitals must independently verify donor eligibility and blood compatibility before transfusion.</span>
+            </div>
+
+            <div class="auth-actions">
+                <button type="submit" class="btn btn-glow btn-block">Submit Request</button>
+            </div>
+        </form>
+    </article>
+</div>
+{% endblock %}

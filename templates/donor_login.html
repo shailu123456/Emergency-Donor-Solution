@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Donor Login | BloodLink{% endblock %}
+
+{% block content %}
+<div class="auth-shell-narrow">
+    <article class="glass-card">
+        <div style="text-align:center;margin-bottom:24px;">
+            <span class="eyebrow-pill">Donor Portal</span>
+            <h1 class="section-title-lg">Donor Login</h1>
+            <p class="section-sub">Sign in to manage your availability, consent, and emergency request notifications.</p>
+        </div>
+
+        <form id="donorLoginForm" action="{{ url_for('donor_login') }}" method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" id="email" name="email" class="form-input {% if errors.get('email') %}is-invalid{% endif %}" value="{{ email }}" placeholder="you@example.com" autocomplete="email" required>
+                <p class="form-error" id="error-email">{{ errors.get('email', '') }}</p>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" name="password" class="form-input {% if errors.get('password') %}is-invalid{% endif %}" placeholder="Enter your password" autocomplete="current-password" required>
+                    <button type="button" class="password-toggle" data-toggle-password="password" aria-label="Show password">Show</button>
+                </div>
+                <p class="form-error" id="error-password">{{ errors.get('password', '') }}</p>
+            </div>
+
+            <div class="auth-actions">
+                <button type="submit" class="btn btn-glow btn-block">Log In</button>
+            </div>
+        </form>
+
+        <p class="auth-footer-text">
+            New blood donor? <a href="{{ url_for('donor_register') }}" class="text-link">Register here</a>
+        </p>
+    </article>
+</div>
+{% endblock %}

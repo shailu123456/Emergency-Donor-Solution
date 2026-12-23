@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Find Donors | BloodLink{% endblock %}
+
+{% block content %}
+<section class="glass-card">
+    <div class="section-heading-row">
+        <div>
+            <span class="eyebrow-pill">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                Donor Discovery
+            </span>
+            <h1 class="section-title-lg">Find Nearby Blood Donors</h1>
+            <p class="section-sub">Filter consented donors by blood group, city/area, and radius. Private contact details remain protected.</p>
+        </div>
+        <span class="results-count" id="liveResultsCount">{{ donors|length }} match{{ 'es' if donors|length != 1 else '' }}</span>
+    </div>
+
+    <div class="blood-cards-grid" style="margin-bottom:22px;">
+        {% for bg in blood_groups %}
+            {% set count = stats['blood_group_counts'].get(bg, 0) %}
+            <button type="button" class="blood-group-card {% if search_blood_group == bg %}selected{% endif %}" data-blood-group="{{ bg }}">
+                <span class="blood-drop-glow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                        <path d="M12 2.5C12 2.5 5 10.6 5 15.2A7 7 0 0 0 19 15.2C19 10.6 12 2.5 12 2.5Z"/>
+                    </svg>
+                </span>
+                <span class="blood-group-code">{{ bg|replace('-', '−') }}</span>
+                <span class="blood-group-count">{{ count }} Available</span>
+            </button>
+        {% endfor %}
+    </div>
+
+    <form id="liveDonorSearchForm" class="search-toolbar">
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="liveBloodGroup" class="form-label">Blood Group</label>
+            <select id="liveBloodGroup" name="blood_group" class="form-select">
+                <option value="">All Blood Groups</option>
+                {% for bg in blood_groups %}
+                    <option value="{{ bg }}" {% if search_blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="liveLocation" class="form-label">Location (City or Area)</label>
+            <input type="text" id="liveLocation" name="location" class="form-input" value="{{ search_location }}" placeholder="e.g., Hyderabad, Madhapur">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label for="liveRadius" class="form-label">Search Radius</label>
+            <select id="liveRadius" name="radius" class="form-select">
+                <option value="" {% if not search_radius %}selected{% endif %}>Any Distance</option>
+                <option value="5" {% if search_radius == '5' %}selected{% endif %}>Within 5 km</option>
+                <option value="10" {% if search_radius == '10' %}selected{% endif %}>Within 10 km</option>
+                <option value="25" {% if search_radius == '25' %}selected{% endif %}>Within 25 km</option>
+                <option value="50" {% if search_radius == '50' %}selected{% endif %}>Within 50 km</option>
+            </select>
+        </div>
+
+        <button type="submit" id="liveSearchBtn" class="btn btn-glow">
+            <span class="search-spinner" aria-hidden="true"></span>
+            Search Donors
+        </button>
+    </form>
+
+    <div class="search-map-grid">
+        <div class="donor-results-list" id="liveDonorResults">
+            {% if donors %}
+                {% for donor in donors %}
+                    <article class="donor-result-card">
+                        <div class="donor-result-head">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <span class="blood-chip">{{ donor['blood_group'] }}</span>
+                                <div>
+                                    <strong>{{ donor['donor_code'] }}</strong>
+                                    <p class="form-hint">{{ donor['area'] }}, {{ donor['city'] }}</p>
+                                </div>
+                            </div>
+                            <span class="status-pill {% if donor['availability'] == 'Available' %}status-available{% else %}status-unavailable{% endif %}">
+                                <span class="status-dot" aria-hidden="true"></span>
+                                {{ donor['availability'] }}
+                            </span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span class="form-hint">City &amp; Area Match</span>
+                            <span class="form-hint">Contact Protected</span>
+                        </div>
+                    </article>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state" style="grid-column: 1 / -1;">
+                    <p class="empty-state-title">No Matching Donors Found</p>
+                    <p class="empty-state-text">Try selecting another blood group or broadening your location filter.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="radar-map-panel" aria-label="Interactive Donor Location Map">
+            <svg class="radar-svg" viewBox="0 0 400 270" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="200" cy="135" r="35" fill="none" stroke="rgba(139,92,246,0.22)" stroke-dasharray="4 4"/>
+                <circle cx="200" cy="135" r="70" fill="none" stroke="rgba(139,92,246,0.25)" stroke-dasharray="4 4"/>
+                <circle cx="200" cy="135" r="108" fill="none" stroke="rgba(139,92,246,0.45)"/>
+                <line x1="200" y1="15" x2="200" y2="255" stroke="rgba(139,92,246,0.16)"/>
+                <line x1="40" y1="135" x2="360" y2="135" stroke="rgba(139,92,246,0.16)"/>
+                <g class="radar-sweep">
+                    <path d="M200 135 L200 27 A108 108 0 0 1 295 82 Z" fill="rgba(139,92,246,0.16)"/>
+                </g>
+                <circle cx="200" cy="135" r="7" fill="#8B5CF6" stroke="#ffffff" stroke-width="3"/>
+                <g id="mapDonorPins"></g>
+            </svg>
+            <div class="map-tooltip" id="mapTooltip">
+                Hover or click any donor marker to inspect area &amp; status.
+            </div>
+        </div>
+    </div>
+</section>
+
+<script id="initialDonorsData" type="application/json">{{ donors|tojson }}</script>
+{% endblock %}
